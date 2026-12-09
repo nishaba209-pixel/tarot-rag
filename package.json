@@ -1,0 +1,26 @@
+{
+  "name": "tarot-rag",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tarot reading app built as a small, readable Retrieval-Augmented Generation (RAG) example.",
+  "scripts": {
+    "ingest": "tsx scripts/ingest.ts",
+    "dev": "npm run ingest && next dev",
+    "build": "npm run ingest && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "try": "tsx scripts/try-retrieval.ts"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tsx": "^4",
+    "typescript": "^5"
+  }
+}
