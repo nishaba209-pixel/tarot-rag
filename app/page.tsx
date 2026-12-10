@@ -5,8 +5,9 @@
  * on the server. The "How this reading was made" panel shows the passages
  * that were retrieved for each card, so you can see retrieval at work.
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Reading } from "@/lib/types";
+import { useReadAloud } from "./useReadAloud";
 
 const SUIT_SYMBOL: Record<string, string> = { wands: "♣", cups: "♥", swords: "♠", pentacles: "♦" };
 const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
@@ -17,6 +18,11 @@ export default function Home() {
   const [reading, setReading] = useState<Reading | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Split the reading into paragraphs once per reading (useMemo keeps the
+  // same array between renders, so read-aloud isn't interrupted).
+  const paragraphs = useMemo(() => (reading ? reading.reading.split(/\n\s*\n/).filter(Boolean) : []), [reading]);
+  const voice = useReadAloud(paragraphs);
 
   async function draw(event: React.FormEvent) {
     event.preventDefault();
@@ -42,7 +48,8 @@ export default function Home() {
   return (
     <main>
       <header>
-        <h1>✶ Tarot Reading ✶</h1>
+        <p className="eyebrow">☾ ✦ ☽</p>
+        <h1>Tarot Reading</h1>
         <p className="subtitle">Ask a question, draw your cards, and receive a reading drawn from A.E. Waite&apos;s classic guide.</p>
       </header>
 
@@ -77,7 +84,7 @@ export default function Home() {
             {reading.cards.map((card) => (
               <figure key={card.position} className="card-slot">
                 <figcaption className="position">{card.position}</figcaption>
-                <div className={`card ${card.arcana} ${card.reversed ? "reversed" : ""}`}>
+                <div className={`card ${card.arcana} ${card.suit ?? ""} ${card.reversed ? "reversed" : ""}`}>
                   <span className="corner">{card.arcana === "major" ? ROMAN[card.number ?? 0] : SUIT_SYMBOL[card.suit ?? ""]}</span>
                   <span className="symbol">{card.arcana === "major" ? "✶" : SUIT_SYMBOL[card.suit ?? ""]}</span>
                   <span className="name">{card.name}</span>
@@ -88,8 +95,23 @@ export default function Home() {
           </div>
 
           <article className="panel reading">
-            {reading.reading.split(/\n\s*\n/).map((para, i) => (
-              <p key={i}>{para}</p>
+            <div className="reading-head">
+              <h2>Your reading</h2>
+              {voice.supported && (
+                <button
+                  type="button"
+                  className={`speak ${voice.speaking ? "on" : ""}`}
+                  onClick={voice.speaking ? voice.stop : voice.play}
+                  aria-pressed={voice.speaking}
+                >
+                  {voice.speaking ? "■ Stop" : "🔊 Read aloud"}
+                </button>
+              )}
+            </div>
+            {paragraphs.map((para, i) => (
+              <p key={i} className={voice.speakingIndex === i ? "speaking" : ""}>
+                {para}
+              </p>
             ))}
             {reading.note && <p className="note">{reading.note}</p>}
           </article>
